@@ -128,6 +128,7 @@ func _ready() -> void:
 	_connect_signals()
 	_initialize()
 	story_surface.setup($Controllers/RuleBridge)
+	story_surface.open_story("story_mission_spielplatz")
 
 	if Game.PARAMS["debug_logs"]:
 		print("_READY: " + self.get_name())
@@ -316,7 +317,3 @@ func _enter_soul_simple_tween(animation_percent: float) -> void:
 
 func _on_enter_soul_simple_tween_end() -> void:
 	Scene.change_scene("soul_scene")
-
-
-func _on_mission_01_button_pressed() -> void:
-	story_surface.open_story("story_mission_spielplatz")
