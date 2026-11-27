@@ -26,7 +26,7 @@
 [ext_resource type="PackedScene" uid="uid://ixechckh2n74" path="res://scenes/controller/offline_controller/offline_controller.tscn" id="11_7wnoe"]
 [ext_resource type="PackedScene" uid="uid://bw1m1v1q01ix6" path="res://scenes/controller/prestige_controller/prestige_controller.tscn" id="13_ky45s"]
 [ext_resource type="PackedScene" uid="uid://o2s521j3hgp8" path="res://scenes/manager/setting_manager/setting_manager.tscn" id="13_yy02v"]
-[ext_resource type="Theme" uid="uid://d276arnrjws3i" path="res://resources/theme/dark/dark.tres" id="14_45bu4"]
+[ext_resource type="Theme" path="res://resources/theme/lichtwald/lichtwald.tres" id="14_45bu4"]
 [ext_resource type="PackedScene" uid="uid://dt8uyfjegwwqf" path="res://scenes/manager/npc_manager/npc_manager.tscn" id="14_hfr4p"]
 [ext_resource type="PackedScene" uid="uid://wb81m2ajxuph" path="res://scenes/manager/substance_manager/substance_manager.tscn" id="14_xfgdc"]
 [ext_resource type="PackedScene" uid="uid://df1q2axgcf2yn" path="res://scenes/controller/substance_controller/substance_controller.tscn" id="14_yovas"]
@@ -132,25 +132,30 @@ manager_button_controller = NodePath("../ManagerButtonController")
 
 [node name="MissionOverlay" type="HBoxContainer" parent="CanvasLayer"]
 anchors_preset = 1
+anchor_left = 1.0
 anchor_right = 1.0
-offset_left = 280.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = 48.0
-grow_horizontal = 2
+offset_left = -120.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 52.0
+grow_horizontal = 0
 theme_override_constants/separation = 8
-
-[node name="Mission01Button" type="Button" parent="CanvasLayer/MissionOverlay"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "▶ Mission 01 – Der kaputte Spielplatz"
 
 [node name="LanguageToggle" parent="CanvasLayer/MissionOverlay" instance=ExtResource("50_toggle")]
 layout_mode = 2
 
 [node name="StorySurface" parent="CanvasLayer" instance=ExtResource("52_story")]
-layout_mode = 3
+z_index = 20
+layout_mode = 1
+anchors_preset = 0
+anchor_left = 0.04
+anchor_top = 0.07
+anchor_right = 0.96
+anchor_bottom = 0.93
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="MainControl" type="Control" parent="CanvasLayer"]
 unique_name_in_owner = true
@@ -190,6 +195,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("14_45bu4")
+
+[node name="LichtwaldBackground" type="ColorRect" parent="CanvasLayer/MainControl/MainUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0313726, 0.0431373, 0.156863, 1)
 
 [node name="MarginContainer" type="MarginContainer" parent="CanvasLayer/MainControl/MainUI"]
 layout_mode = 1
@@ -369,5 +384,3 @@ call_method = "_enter_simple_tween"
 unique_name_in_owner = true
 target = NodePath("../../..")
 call_method = "_enter_soul_simple_tween"
-
-[connection signal="pressed" from="CanvasLayer/MissionOverlay/Mission01Button" to="." method="_on_mission_01_button_pressed"]

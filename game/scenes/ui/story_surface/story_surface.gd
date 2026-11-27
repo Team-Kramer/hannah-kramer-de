@@ -6,14 +6,13 @@ extends MarginContainer
 ## It is a thin view over the RuleBridge story facade: it never mutates story
 ## state itself, it only reads the run's current node + pending input and
 ## forwards player actions to `RuleBridge.story_*`. Asset records are read from
-## the package's `assets` array (the catalog is an id set, not a record lookup);
-## an asset with an `imagePath` renders the real image, otherwise a clearly
-## marked placeholder shows the art brief.
+## the package's `assets` array (the catalog is an id set, not a record lookup).
 
 const EventEngine := preload("res://global/engine/event_engine.gd")
 
 @onready var panel: Panel = $Panel
 @onready var title_label: Label = $Panel/MarginContainer/VBoxContainer/TitleLabel
+@onready var resource_label: Label = $Panel/MarginContainer/VBoxContainer/ResourceLabel
 @onready var illustration: TextureRect = $Panel/MarginContainer/VBoxContainer/HBoxContainer/Illustration
 @onready var placeholder_label: Label = $Panel/MarginContainer/VBoxContainer/HBoxContainer/Illustration/PlaceholderLabel
 @onready var brief_label: Label = $Panel/MarginContainer/VBoxContainer/HBoxContainer/Illustration/BriefLabel
@@ -68,6 +67,7 @@ func _render() -> void:
 	# Title: the story's title key when present.
 	var title_key: String = str(story.get("titleKey", ""))
 	title_label.text = _t(title_key) if title_key != "" else ""
+	resource_label.text = "Lichttropfen: %d  |  Kapitel 1" % int(SaveFile.resources.get("lichttropfen", 0))
 	# Caption / prompt.
 	var text_key: String = str(node.get("captionKey", node.get("promptKey", "")))
 	caption_label.text = _t(text_key)
@@ -90,12 +90,10 @@ func _render_illustration(node: Dictionary) -> void:
 		brief_label.visible = false
 	else:
 		illustration.texture = null
-		illustration.visible = false
+		illustration.visible = true
 		placeholder_label.visible = true
-		brief_label.visible = true
-		var asset_id: String = str(node.get("illustration", {}).get("assetId", ""))
-		placeholder_label.text = "[illustration: %s]" % asset_id
-		brief_label.text = str(asset.get("artBrief", ""))
+		brief_label.visible = false
+		placeholder_label.text = "Eine neue Seite des Lichtwalds wird sichtbar."
 
 func _render_dialogue(node: Dictionary, runtime: Dictionary) -> void:
 	if str(node.get("type")) != "conversation":
@@ -230,7 +228,7 @@ func _add_button(text: String, pressed: Callable, available: bool = true) -> voi
 	var button := Button.new()
 	button.text = text
 	button.disabled = not available
-	button.custom_minimum_size.y = 48
+	button.custom_minimum_size.y = 56
 	button.pressed.connect(pressed)
 	buttons.add_child(button)
 
