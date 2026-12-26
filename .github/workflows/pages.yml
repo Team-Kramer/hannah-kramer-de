@@ -74,6 +74,8 @@ jobs:
           "$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game --import
           "$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game \
             --script res://tests/test_missions.gd
+          "$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game \
+            --script res://tests/test_lichtwald_world.gd
           mkdir -p game/.export/web
           "$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path game \
             --export-release "The Best Game Ever" "$GITHUB_WORKSPACE/game/.export/web/index.html"

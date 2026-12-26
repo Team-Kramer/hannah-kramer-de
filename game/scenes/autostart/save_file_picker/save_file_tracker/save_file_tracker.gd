@@ -20,7 +20,6 @@ const DEFAULT_SAVE_FILE_NAME: String = "unnamed"
 func _ready() -> void:
 	_clear_items()
 	_load_save_files()
-	owner.ready.connect(_on_ready)
 	SaveFile.save_file_imported.connect(_on_save_file_imported)
 
 
@@ -80,11 +79,6 @@ func _connect_item_signals(save_file_item: SaveFileItem) -> void:
 	save_file_item.delete_button_click.connect(_on_delete_button_click)
 	save_file_item.new_button_click.connect(_on_new_button_click)
 	save_file_item.new_input_set.connect(_on_new_input_set)
-
-
-func _on_ready() -> void:
-	if SaveFile.save_datas.is_empty():
-		new_save_file.emit(DEFAULT_SAVE_FILE_NAME)
 
 
 func _on_load_button_click(save_file_name: String) -> void:

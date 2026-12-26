@@ -31,13 +31,14 @@ var _pkg: Dictionary = {}
 var _catalog: Dictionary = {}
 var _state: Dictionary = {}
 var _rules: Array = []
+var _action_ready_at: Dictionary = {}
 
 
 func _ready() -> void:
 	SignalBus.resource_updated.connect(_on_resource_updated)
 	SignalBus.npc_event_interacted.connect(_on_npc_event_interacted)
 	SignalBus.save_requested.connect(_on_save_requested)
-	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(package_dir)):
+	if FileAccess.file_exists(package_dir.path_join(PackageLoader.MANIFEST_NAME)):
 		load_package(package_dir)
 
 
@@ -51,9 +52,15 @@ func load_package(dir: String) -> void:
 	_rules = _pkg.get("rules", {}).get("rules", [])
 	_state = EventEngine.initial_state(_pkg)
 	_loaded = true
+	_action_ready_at.clear()
 	_register_package_resources(_pkg)
 	_restore_story_state()
-	print("RuleBridge: loaded package '%s' (%d rules)" % [str(_pkg.get("manifest", {}).get("packId", "")), _rules.size()])
+	print(
+		(
+			"RuleBridge: loaded package '%s' (%d rules)"
+			% [str(_pkg.get("manifest", {}).get("packId", "")), _rules.size()]
+		)
+	)
 
 
 ## Registers package resources in the core-loop catalog and seeds their
@@ -82,25 +89,33 @@ func _register_package_resources(pkg: Dictionary) -> void:
 			SignalBus.resource_updated.emit(id, initial, initial, "rule_bridge")
 
 
-func _on_resource_updated(id: String, total: int, amount: int, _source_id: String) -> void:
+func _on_resource_updated(id: String, total: int, amount: int, source_id: String) -> void:
 	if amount <= 0:
 		return
-	_dispatch({
-		"type": "resource.totalAtLeast",
-		"eventId": "res_%s_%d" % [id, total],
-		"resourceId": id,
-		"total": total,
-		"delta": amount,
-	})
+	# Story effects are already applied in the engine; replay their actual
+	# ResourceManager delta from its prior total so threshold rules still run.
+	if _loaded and source_id == "rule_bridge" and _state["resources"].has(id):
+		_state["resources"][id] = total - amount
+	_dispatch(
+		{
+			"type": "resource.totalAtLeast",
+			"eventId": "res_%s_%d" % [id, total],
+			"resourceId": id,
+			"total": total,
+			"delta": amount,
+		}
+	)
 
 
 func _on_npc_event_interacted(npc_id: String, npc_event_id: String, option: int) -> void:
-	_dispatch({
-		"type": "conversation.choice",
-		"eventId": "npc_%s_%s_%d" % [npc_id, npc_event_id, option],
-		"conversationId": npc_event_id,
-		"choiceId": str(option),
-	})
+	_dispatch(
+		{
+			"type": "conversation.choice",
+			"eventId": "npc_%s_%s_%d" % [npc_id, npc_event_id, option],
+			"conversationId": npc_event_id,
+			"choiceId": str(option),
+		}
+	)
 
 
 func _dispatch(event: Dictionary) -> void:
@@ -172,6 +187,7 @@ func _trigger_unique_event_if(event_id: String) -> void:
 # sees story-originated gains and spends.
 # ---------------------------------------------------------------------------
 
+
 func get_state() -> Dictionary:
 	# Keep the engine's resource totals in step with the main loop so the
 	# surface's live availability display (and any condition evaluation) sees
@@ -184,12 +200,126 @@ func get_pkg() -> Dictionary:
 	return _pkg
 
 
+func get_asset(asset_id: String) -> Dictionary:
+	for asset in _pkg.get("assets", {}).get("assets", []):
+		if str(asset.get("id", "")) == asset_id:
+			return asset
+	return {}
+
+
+func text(key: String) -> String:
+	if key == "":
+		return ""
+	var strings: Dictionary = _pkg.get("locales", {}).get(SaveFile.locale, {}).get("strings", {})
+	if not strings.has(key):
+		push_warning("Lichtwald translation missing: " + key)
+	return str(strings.get(key, key))
+
+
 func get_catalog() -> Dictionary:
 	return _catalog
 
 
 func get_rules() -> Array:
 	return _rules
+
+
+func resource_action_status(action_id: String, recipe: bool = false) -> Dictionary:
+	var domain: String = "recipes" if recipe else "producers"
+	var action: Dictionary = {}
+	for candidate in _pkg.get("resources", {}).get(domain, []):
+		if str(candidate.get("id", "")) == action_id:
+			action = candidate
+			break
+	if action.is_empty():
+		return {"ok": false, "available": false, "error": "Unknown resource action: " + action_id}
+	_reconcile_engine_resources()
+	var condition: Dictionary = EventEngine.evaluate_condition(
+		action.get("availableWhen", {"all": []}), _state, _catalog
+	)
+	if not condition.get("ok", false):
+		return {"ok": false, "available": false, "error": condition.get("error", "")}
+	if not condition["value"]:
+		return {"ok": true, "available": false, "reason": "condition_not_met"}
+	var status: Dictionary = _resource_action_amounts(action, recipe)
+	if not status.get("available", false):
+		return status
+	var uses: Dictionary = _state.get("actionUses", {})
+	var max_uses: Variant = action.get("maxUses")
+	if max_uses != null and int(uses.get(action_id, 0)) >= int(max_uses):
+		status = {"ok": true, "available": false, "reason": "max_uses"}
+	elif Time.get_ticks_msec() < int(_action_ready_at.get(action_id, 0)):
+		status = {"ok": true, "available": false, "reason": "cooldown"}
+	return status
+
+
+func _resource_action_amounts(action: Dictionary, recipe: bool) -> Dictionary:
+	var action_id: String = str(action["id"])
+	var costs: Variant = action.get("inputs" if recipe else "costs", {})
+	var outputs: Variant = action.get("outputs", {})
+	if not costs is Dictionary or not outputs is Dictionary or outputs.is_empty():
+		return {"ok": false, "available": false, "error": "Invalid resource maps: " + action_id}
+	for values: Dictionary in [costs, outputs]:
+		for resource_id in values:
+			if (
+				not _state["resources"].has(resource_id)
+				or not values[resource_id] is int
+				or values[resource_id] < 0
+			):
+				return {
+					"ok": false,
+					"available": false,
+					"error": "Invalid resource amount: " + action_id
+				}
+	for resource_id in costs:
+		if int(SaveFile.resources.get(resource_id, 0)) < int(costs[resource_id]):
+			return {"ok": true, "available": false, "reason": "insufficient_resources"}
+	var gains: Dictionary = {}
+	for resource_id in outputs:
+		var amount: int = int(outputs[resource_id])
+		for resource in _pkg["resources"].get("resources", []):
+			if (
+				str(resource.get("id")) == str(resource_id)
+				and resource.get("bounds", {}).has("max")
+			):
+				var after_cost: int = (
+					int(SaveFile.resources.get(resource_id, 0)) - int(costs.get(resource_id, 0))
+				)
+				amount = mini(amount, maxi(0, int(resource["bounds"]["max"]) - after_cost))
+		if amount > 0:
+			gains[resource_id] = amount
+	if gains.is_empty():
+		return {"ok": true, "available": false, "reason": "storage_full"}
+	return {"ok": true, "available": true, "costs": costs, "outputs": gains, "action": action}
+
+
+func perform_resource_action(action_id: String, recipe: bool = false) -> Dictionary:
+	var status: Dictionary = resource_action_status(action_id, recipe)
+	if not status.get("ok", false) or not status.get("available", false):
+		push_warning(
+			(
+				"Resource action rejected: %s (%s)"
+				% [action_id, str(status.get("error", status.get("reason", "")))]
+			)
+		)
+		return status
+	for resource_id in status["costs"]:
+		SignalBus.resource_generated.emit(
+			resource_id, -int(status["costs"][resource_id]), "resource_action"
+		)
+	_reconcile_engine_resources()
+	for resource_id in status["outputs"]:
+		SignalBus.resource_generated.emit(
+			resource_id, int(status["outputs"][resource_id]), "resource_action"
+		)
+	_reconcile_engine_resources()
+	if not _state.has("actionUses"):
+		_state["actionUses"] = {}
+	_state["actionUses"][action_id] = int(_state["actionUses"].get(action_id, 0)) + 1
+	_action_ready_at[action_id] = (
+		Time.get_ticks_msec() + int(float(status["action"].get("cooldownSeconds", 0)) * 1000)
+	)
+	return {"ok": true, "available": true, "outputs": status["outputs"]}
 
 
 func get_story(story_id: String) -> Dictionary:
@@ -227,6 +357,7 @@ func _reconcile_engine_resources() -> void:
 		if SaveFile.resources.has(resource_id):
 			engine_resources[resource_id] = int(SaveFile.resources[resource_id])
 
+
 # ---------------------------------------------------------------------------
 # Save / resume (PG-07)
 #
@@ -236,6 +367,7 @@ func _reconcile_engine_resources() -> void:
 # continues the story at the exact node it left off and replayed choice
 # eventIds stay no-ops across the save boundary.
 # ---------------------------------------------------------------------------
+
 
 ## Pushes the current engine state into SaveFile.story_state (or null when no
 ## story run is active). Connected to save_requested, which SaveFile emits
@@ -267,7 +399,18 @@ func restore_story_state() -> bool:
 	var stored: Variant = SaveFile.story_state
 	if not stored is Dictionary or (stored as Dictionary).is_empty():
 		return false
-	_state = StoryRun.normalize_state_numbers(stored.duplicate(true))
+	var restored: Dictionary = StoryRun.normalize_state_numbers(stored.duplicate(true))
+	if not restored.get("resources") is Dictionary:
+		push_warning("Saved story state has no valid resource map.")
+		return false
+	# New package resources are additive: retain story progress and seed only
+	# missing totals from the authoritative save rather than resetting a run.
+	for resource_id in _state["resources"]:
+		if not restored["resources"].has(resource_id):
+			restored["resources"][resource_id] = int(
+				SaveFile.resources.get(resource_id, _state["resources"][resource_id])
+			)
+	_state = restored
 	return true
 
 
@@ -281,10 +424,12 @@ func _restore_story_state() -> void:
 func story_begin(story_id: String) -> Dictionary:
 	var story: Dictionary = get_story(story_id)
 	if story.is_empty():
-		return { "ok": false, "error": "story not found: %s" % story_id }
+		return {"ok": false, "error": "story not found: %s" % story_id}
 	_reconcile_engine_resources()
 	var before: Dictionary = _state.get("resources", {}).duplicate(true)
-	var result: Dictionary = StoryRun.begin_story(story, _state, get_conversations(), _catalog, _pkg)
+	var result: Dictionary = StoryRun.begin_story(
+		story, _state, get_conversations(), _catalog, _pkg
+	)
 	if result.get("ok", false):
 		_sync_story_resources(before)
 	return result
@@ -294,10 +439,12 @@ func story_begin(story_id: String) -> Dictionary:
 func story_advance(story_id: String) -> Dictionary:
 	var story: Dictionary = get_story(story_id)
 	if story.is_empty():
-		return { "ok": false, "error": "story not found: %s" % story_id }
+		return {"ok": false, "error": "story not found: %s" % story_id}
 	_reconcile_engine_resources()
 	var before: Dictionary = _state.get("resources", {}).duplicate(true)
-	var result: Dictionary = StoryRun.advance_story(story, _state, get_conversations(), _catalog, _pkg)
+	var result: Dictionary = StoryRun.advance_story(
+		story, _state, get_conversations(), _catalog, _pkg
+	)
 	if result.get("ok", false):
 		_sync_story_resources(before)
 	return result
@@ -305,20 +452,26 @@ func story_advance(story_id: String) -> Dictionary:
 
 ## Select a decision-node choice. `event_id` dedupes the input (use a stable
 ## id like "story_<storyId>_<nodeId>_<choiceId>").
-func story_select_choice(story_id: String, node_id: String, choice_id: String, event_id: String) -> Dictionary:
+func story_select_choice(
+	story_id: String, node_id: String, choice_id: String, event_id: String
+) -> Dictionary:
 	var story: Dictionary = get_story(story_id)
 	if story.is_empty():
-		return { "ok": false, "error": "story not found: %s" % story_id }
+		return {"ok": false, "error": "story not found: %s" % story_id}
 	_reconcile_engine_resources()
 	var before: Dictionary = _state.get("resources", {}).duplicate(true)
-	var result: Dictionary = StoryRun.select_story_choice(story, node_id, choice_id, event_id, _state, get_conversations(), _catalog, _pkg)
+	var result: Dictionary = StoryRun.select_story_choice(
+		story, node_id, choice_id, event_id, _state, get_conversations(), _catalog, _pkg
+	)
 	if result.get("ok", false):
 		_sync_story_resources(before)
 	return result
 
 
 ## Select a dialogue-node choice in the active conversation.
-func story_select_conversation_choice(conversation_id: String, choice_id: String, event_id: String) -> Dictionary:
+func story_select_conversation_choice(
+	conversation_id: String, choice_id: String, event_id: String
+) -> Dictionary:
 	var conversations: Array = get_conversations()
 	var conversation: Dictionary = {}
 	for candidate in conversations:
@@ -326,10 +479,12 @@ func story_select_conversation_choice(conversation_id: String, choice_id: String
 			conversation = candidate
 			break
 	if conversation.is_empty():
-		return { "ok": false, "error": "conversation not found: %s" % conversation_id }
+		return {"ok": false, "error": "conversation not found: %s" % conversation_id}
 	_reconcile_engine_resources()
 	var before: Dictionary = _state.get("resources", {}).duplicate(true)
-	var result: Dictionary = StoryRun.select_conversation_choice(conversation, choice_id, event_id, _rules, _state, conversations, _catalog, _pkg)
+	var result: Dictionary = StoryRun.select_conversation_choice(
+		conversation, choice_id, event_id, _rules, _state, conversations, _catalog, _pkg
+	)
 	if result.get("ok", false):
 		_sync_story_resources(before)
 	return result

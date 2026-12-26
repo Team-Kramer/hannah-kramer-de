@@ -1,7 +1,9 @@
 extends SceneTree
 
 const MISSION_PATH: String = "res://resources/missions/mission_01_spielplatz.tres"
-const MISSION_SCREEN_PATH: String = "res://scenes/ui/screen/mission_screen/mission_screen_diary.tscn"
+const MISSION_SCREEN_PATH: String = (
+	"res://scenes/ui/screen/mission_screen/" + "mission_screen_diary.tscn"
+)
 const TEST_SAVE_FILE: String = "test_disk_round_trip"
 
 var failures: int = 0
@@ -43,11 +45,7 @@ func _test_mission_data(mission: MissionData) -> void:
 	_check(mission.decision_modes.size() == 3, "Mission 01 supports three decision modes")
 
 	var expected_costs: Dictionary = {
-		&"barrierefrei": 50,
-		&"rutsche": 40,
-		&"fussball": 35,
-		&"ruhebereich": 30,
-		&"alles_halb": 120
+		&"barrierefrei": 50, &"rutsche": 40, &"fussball": 35, &"ruhebereich": 30, &"alles_halb": 120
 	}
 	for option: Dictionary in mission.options:
 		var option_id: StringName = option.id
@@ -61,8 +59,7 @@ func _test_validation(mission: MissionData) -> void:
 	var mission_errors: PackedStringArray = MissionValidator.validate(mission)
 	_check(
 		mission_errors.is_empty(),
-		"Mission 01 passes schema and child-safety validation: %s"
-		% "; ".join(mission_errors)
+		"Mission 01 passes schema and child-safety validation: %s" % "; ".join(mission_errors)
 	)
 
 	var no_weak_outcome: MissionData = mission.duplicate(true) as MissionData
@@ -96,10 +93,7 @@ func _test_decisions() -> void:
 		Decision.is_valid_self_choice([&"barrierefrei"], 120, costs),
 		"Self mode accepts an affordable option"
 	)
-	_check(
-		not Decision.is_valid_self_choice([], 120, costs),
-		"Self mode rejects an empty choice"
-	)
+	_check(not Decision.is_valid_self_choice([], 120, costs), "Self mode rejects an empty choice")
 	_check(
 		not Decision.is_valid_self_choice(
 			[&"barrierefrei", &"ruhebereich", &"alles_halb"], 120, costs
@@ -140,9 +134,7 @@ func _test_vote() -> void:
 	_check(majority == &"rutsche", "Vote mode selects the option with the most weighted votes")
 
 	var quiet_voice: StringName = Decision.vote(
-		{&"juan": &"barrierefrei", &"lina": &"rutsche"},
-		{},
-		{&"juan": 0, &"lina": 3}
+		{&"juan": &"barrierefrei", &"lina": &"rutsche"}, {}, {&"juan": 0, &"lina": 3}
 	)
 	_check(quiet_voice == &"barrierefrei", "Vote ties favor the least-heard voice")
 
@@ -180,14 +172,15 @@ func _test_mission_screen() -> void:
 	_check(listen_label.text.begins_with("Juan:"), "Mission screen presents character dialogue")
 	_check(status_label.text.begins_with("Gehört"), "Listening state is visible")
 	listen_button.emit_signal("pressed")
-	_check(status_label.text.begins_with("Gehört"), "Replaying dialogue does not increase vote weight")
+	_check(
+		status_label.text.begins_with("Gehört"), "Replaying dialogue does not increase vote weight"
+	)
 
 	continue_button.emit_signal("pressed")
 	_check(screen.get("state") == &"decision", "Listening advances to decision state")
 	var vote_button: Button = screen.get_node("%ModeVoteButton")
 	_check(
-		vote_button.visible and not vote_button.disabled,
-		"Vote mode is available in decision state"
+		vote_button.visible and not vote_button.disabled, "Vote mode is available in decision state"
 	)
 	_check(
 		vote_button.is_connected("pressed", Callable(screen, "_on_mode_vote_button_up")),
@@ -221,6 +214,26 @@ func _test_mission_screen() -> void:
 	await process_frame
 
 
+func _test_shared_freundschaft() -> void:
+	var save_file: Node = root.get_node("SaveFile")
+	var before: int = int(save_file.resources.get("freundschaft", 0))
+	var packed_scene: PackedScene = load(MISSION_SCREEN_PATH) as PackedScene
+	var screen: Control = packed_scene.instantiate() as Control
+	root.add_child(screen)
+	await process_frame
+	screen.call("_apply_effects", {"freundschaft": 7}, &"friendship_test")
+	_check(
+		int(save_file.resources["freundschaft"]) == before + 7,
+		"Mission rewards use the shared friendship resource"
+	)
+	screen.call("_refresh_resources")
+	var label: Label = screen.get_node("%FreundschaftLabel")
+	_check(label.text.contains(str(before + 7)), "The mission displays shared friendship")
+	save_file.resources["freundschaft"] = before
+	screen.queue_free()
+	await process_frame
+
+
 func _test_mission_state_persistence() -> void:
 	var save_file: Node = root.get_node_or_null("SaveFile")
 	_check(save_file != null, "SaveFile autoload is available in tests")
@@ -240,17 +253,18 @@ func _test_mission_state_persistence() -> void:
 	_check(restored == expected_state, "Mission progress survives save export and restore")
 	var legacy_state: Dictionary = save_file.call("_get_mission_state", {})
 	_check(
-		legacy_state.get("completed", {}).is_empty()
-		and legacy_state.get("unlocks", []).is_empty(),
+		legacy_state.get("completed", {}).is_empty() and legacy_state.get("unlocks", []).is_empty(),
 		"Legacy saves default to empty mission progress"
 	)
 	# JSON parses all numbers as floats; int fields must survive a disk round-trip.
 	var json_round_trip: Dictionary = JSON.parse_string(JSON.stringify(exported))
 	var json_restored: Dictionary = save_file.call("_get_mission_state", json_round_trip)
 	_check(
-		json_restored.get("mut_sterne") == 15
-		and json_restored.get("rhythmus") == 0
-		and json_restored.get("schatten_der_eile") == 1,
+		(
+			json_restored.get("mut_sterne") == 15
+			and json_restored.get("rhythmus") == 0
+			and json_restored.get("schatten_der_eile") == 1
+		),
 		"Mission int counters survive JSON round-trip"
 	)
 	save_file.set("mission_state", original_state)
@@ -263,13 +277,16 @@ func _test_resume() -> void:
 		return
 	var original_state: Dictionary = save_file.get("mission_state").duplicate(true)
 	# A completed mission with the middle outcome already applied.
-	save_file.set("mission_state", {
-		"completed": {"mission_spielplatz": {"outcome": "middle", "applied": "middle"}},
-		"unlocks": [],
-		"mut_sterne": 0,
-		"rhythmus": 0,
-		"schatten_der_eile": 1
-	})
+	save_file.set(
+		"mission_state",
+		{
+			"completed": {"mission_spielplatz": {"outcome": "middle", "applied": "middle"}},
+			"unlocks": [],
+			"mut_sterne": 0,
+			"rhythmus": 0,
+			"schatten_der_eile": 1
+		}
+	)
 
 	var packed_scene: PackedScene = load(MISSION_SCREEN_PATH) as PackedScene
 	var screen: Control = packed_scene.instantiate() as Control
@@ -321,29 +338,31 @@ func _test_initialize_import() -> void:
 
 	# Write a save with a completed mission to disk.
 	save_file.set("active_file_name", test_file + ".json")
-	save_file.set("mission_state", {
-		"completed": {"mission_spielplatz": {"outcome": "good", "applied": "good"}},
-		"unlocks": ["licht_rat"],
-		"mut_sterne": 15,
-		"rhythmus": 0,
-		"schatten_der_eile": 0
-	})
+	save_file.set(
+		"mission_state",
+		{
+			"completed": {"mission_spielplatz": {"outcome": "good", "applied": "good"}},
+			"unlocks": ["licht_rat"],
+			"mut_sterne": 15,
+			"rhythmus": 0,
+			"schatten_der_eile": 0
+		}
+	)
 	save_file.call("save_now")
 
 	# Simulate a fresh boot: _load_save_files() already populated save_datas
 	# from disk; wipe the in-memory mission state and re-import via initialize.
-	save_file.set("mission_state", {
-		"completed": {},
-		"unlocks": [],
-		"mut_sterne": 0,
-		"rhythmus": 0,
-		"schatten_der_eile": 0
-	})
+	save_file.set(
+		"mission_state",
+		{"completed": {}, "unlocks": [], "mut_sterne": 0, "rhythmus": 0, "schatten_der_eile": 0}
+	)
 	save_file.call("initialize", test_file, "")
 	var completed: Dictionary = save_file.get("mission_state").get("completed", {})
 	_check(
-		completed.has("mission_spielplatz")
-		and str(completed["mission_spielplatz"].get("outcome", "")) == "good",
+		(
+			completed.has("mission_spielplatz")
+			and str(completed["mission_spielplatz"].get("outcome", "")) == "good"
+		),
 		"initialize() imports the persisted completed mission from disk"
 	)
 	_check(
@@ -366,17 +385,22 @@ func _test_save_disk_round_trip() -> void:
 	# Use a scratch file so the default save is never touched.
 	var original_active: String = save_file.get("active_file_name")
 	save_file.set("active_file_name", TEST_SAVE_FILE + ".json")
-	save_file.set("mission_state", {
-		"completed": {"mission_spielplatz": {"outcome": "good"}},
-		"unlocks": ["licht_rat"],
-		"mut_sterne": 15,
-		"rhythmus": 3,
-		"schatten_der_eile": 2
-	})
+	save_file.set(
+		"mission_state",
+		{
+			"completed": {"mission_spielplatz": {"outcome": "good"}},
+			"unlocks": ["licht_rat"],
+			"mut_sterne": 15,
+			"rhythmus": 3,
+			"schatten_der_eile": 2
+		}
+	)
 	save_file.call("save_now")
 	_check(
-		DirAccess.dir_exists_absolute(FileSystemUtils.USER_PATH)
-		and FileAccess.file_exists(FileSystemUtils.USER_PATH + TEST_SAVE_FILE + ".json"),
+		(
+			DirAccess.dir_exists_absolute(FileSystemUtils.USER_PATH)
+			and FileAccess.file_exists(FileSystemUtils.USER_PATH + TEST_SAVE_FILE + ".json")
+		),
 		"save_now writes the save file to disk"
 	)
 
@@ -384,14 +408,18 @@ func _test_save_disk_round_trip() -> void:
 	var from_disk: Dictionary = save_file.call("_read", TEST_SAVE_FILE + ".json")
 	var restored: Dictionary = save_file.call("_get_mission_state", from_disk)
 	_check(
-		int(restored.get("mut_sterne", 0)) == 15
-		and int(restored.get("rhythmus", 0)) == 3
-		and int(restored.get("schatten_der_eile", 0)) == 2,
+		(
+			int(restored.get("mut_sterne", 0)) == 15
+			and int(restored.get("rhythmus", 0)) == 3
+			and int(restored.get("schatten_der_eile", 0)) == 2
+		),
 		"Int mission counters survive a real disk round-trip"
 	)
 	_check(
-		restored.get("completed", {}).has("mission_spielplatz")
-		and restored.get("unlocks", []).has("licht_rat"),
+		(
+			restored.get("completed", {}).has("mission_spielplatz")
+			and restored.get("unlocks", []).has("licht_rat")
+		),
 		"Completed and unlocks survive a real disk round-trip"
 	)
 

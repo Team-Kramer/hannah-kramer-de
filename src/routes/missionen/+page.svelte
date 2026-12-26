@@ -34,13 +34,13 @@
 
 <Header />
 
-<main class="min-h-screen bg-bg py-16">
+<main id="main-content" tabindex="-1" class="min-h-screen bg-bg py-16">
 	<div class="mx-auto max-w-6xl px-6">
 		<h1 class="text-5xl font-extrabold text-on-night">{t.missions.title}</h1>
 		<p class="mt-4 max-w-2xl text-xl text-on-night/80">{t.missions.subtitle}</p>
 
 		<!-- World status card: read-only view of the engine's most recent save. -->
-		<section class="mt-10 rounded-panel border border-accent/40 bg-on-night/5 p-6" aria-label={t.worldStatus.title}>
+		<section class="glass-panel glass-panel--night mt-10 p-6" aria-label={t.worldStatus.title}>
 			<h2 class="text-2xl font-extrabold text-on-night">{t.worldStatus.title}</h2>
 			{#if engineState.hasSave}
 				<p class="mt-1 text-on-night/70">{t.worldStatus.subtitle}</p>
@@ -93,8 +93,7 @@
 			{#each MISSIONS as mission (mission.id)}
 				{@const locked = !mission.playable}
 				<div
-					class="grid items-center gap-8 rounded-panel bg-on-night/5 p-6 md:grid-cols-[1fr_2fr]"
-					class:opacity-70={locked}
+					class="glass-panel glass-panel--night grid items-center gap-8 p-6 md:grid-cols-[1fr_2fr]"
 				>
 					<!-- TODO-IMG: {mission.imageId} | mission-{String(mission.number).padStart(2, '0')}.webp | 4:3 800×600 | batch E
 					     What to show: see content/images.json for slot {mission.imageId}.

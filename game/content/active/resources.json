@@ -24,9 +24,60 @@
       "iconAssetId": "icon_freundschaft",
       "initialAmount": 0,
       "bounds": { "min": 0, "max": 999 }
+    },
+    {
+      "id": "holz",
+      "kind": "stock",
+      "nameKey": "resource.holz.name",
+      "iconAssetId": "resource_wood",
+      "initialAmount": 0,
+      "bounds": { "min": 0, "max": 999 }
+    },
+    {
+      "id": "stein",
+      "kind": "stock",
+      "nameKey": "resource.stein.name",
+      "iconAssetId": "resource_stone",
+      "initialAmount": 0,
+      "bounds": { "min": 0, "max": 999 }
     }
   ],
-  "producers": [],
-  "recipes": [],
+  "producers": [
+    {
+      "id": "gather_holz",
+      "kind": "playerAction",
+      "nameKey": "action.gather_holz.name",
+      "iconAssetId": "resource_wood",
+      "locationId": "spielplatz",
+      "outputs": { "holz": 2 },
+      "costs": {},
+      "cooldownSeconds": 0,
+      "maxUses": null,
+      "availableWhen": { "all": [] }
+    },
+    {
+      "id": "gather_stein",
+      "kind": "playerAction",
+      "nameKey": "action.gather_stein.name",
+      "iconAssetId": "resource_stone",
+      "locationId": "spielplatz",
+      "outputs": { "stein": 1 },
+      "costs": {},
+      "cooldownSeconds": 0,
+      "maxUses": null,
+      "availableWhen": { "all": [] }
+    }
+  ],
+  "recipes": [
+    {
+      "id": "make_lichttropfen",
+      "nameKey": "recipe.make_lichttropfen.name",
+      "iconAssetId": "icon_lichttropfen",
+      "locationId": "spielplatz",
+      "inputs": { "holz": 2, "stein": 1 },
+      "outputs": { "lichttropfen": 10 },
+      "availableWhen": { "all": [] }
+    }
+  ],
   "workerRoles": []
 }

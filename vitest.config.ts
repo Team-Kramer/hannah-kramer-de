@@ -9,6 +9,7 @@ export default defineConfig({
 	plugins: [svelte(), svelteTesting()],
 	resolve: {
 		alias: {
+			'$app/state': `${root}tests/mocks/state.ts`,
 			'$app/navigation': `${root}tests/mocks/navigation.ts`,
 			'$app/stores': `${root}tests/mocks/stores.ts`,
 			'$app/environment': `${root}tests/mocks/environment.ts`,

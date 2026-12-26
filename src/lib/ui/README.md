@@ -7,8 +7,8 @@ per-effect overrides) and **child-safe** (no flash > 3×/s, no red, pulses
 
 | Ania # | Effect | File | Where | Notes |
 |---|---|---|---|---|
-| 1 | Apple-style glass | `app.css` (`.glass`) | Hero card, SaaS strip | Cream glass; solid fallback + `prefers-reduced-transparency` |
-| 2 | Improved frosted glass | `frosted-nav.css` | Sticky nav (Header) | Layered blur + inner highlight; `-webkit-` prefix |
+| 1 | Shared glass panels | `app.css` (`.glass-panel`, `.glass-panel--night`, `.glass-interactive`) | Blog cards, mission cards, save status, SaaS strip | Julia's shared material adapted to cream/indigo; solid fallback + reduced transparency |
+| 2 | Improved frosted glass | `frosted-nav.css` | Sticky nav (Header) | Shared night material, active route, mobile menu, skip link; `-webkit-` prefix |
 | 3 | Metaball light-blobs | `+page.svelte` (`.fireflies`) | Hero background only | 6s cycle, static under reduced motion |
 | 4 | Rotating glow | `rotating-glow.css` | Playable mission card | `@property --angle` conic, gold→cream; static glow fallback |
 | 5 | Pulsing rainbow text | — | — | **Rejected** (off-brand, too stimulating) |

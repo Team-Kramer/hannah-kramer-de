@@ -1,6 +1,6 @@
 extends Node
 
-const MAIN_SCENE: PackedScene = preload("res://scenes/autostart/main/main.tscn")
+const MAIN_SCENE: PackedScene = preload("res://scenes/autostart/main/lichtwald_world.tscn")
 const SAVE_FILE_PICKER_SCENE: PackedScene = preload(
 	"res://scenes/autostart/save_file_picker/save_file_picker.tscn"
 )

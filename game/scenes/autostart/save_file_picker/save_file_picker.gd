@@ -1,9 +1,9 @@
 extends Node
 
+var _current_save_file_name: String = ""
+
 @onready var ui: Control = %UI
 @onready var save_file_tracker: SaveFileTracker = %SaveFileTracker
-
-var _current_save_file_name: String = ""
 
 ###############
 ## overrides ##
@@ -20,7 +20,8 @@ func _ready() -> void:
 
 	_initialize()
 	_connect_signals()
-	_check_url_params()
+	if not _check_url_params():
+		_resume_last_save()
 
 	if Game.PARAMS["debug_logs"]:
 		print("_READY: " + self.get_name())
@@ -58,17 +59,18 @@ func _force_unique_save_file_name(save_file_name: String) -> String:
 	return save_file_name
 
 
-func _check_url_params() -> void:
+func _check_url_params() -> bool:
 	# Public slug mission-01 maps to MissionData.id mission_spielplatz.
-	# Deep link: /spiel/?mission=mission-01 opens the mission directly.
+	# Historical Mission 01 links now enter the same integrated world.
 	# Web resume link: /spiel/?load=last resumes the most recently played save.
 	# Web share link: /spiel/mission-01/?mission=mission-01#z=<base64url>
 	# imports the shared save snapshot, then loads it.
 	if not OS.has_feature("web"):
-		return
+		return false
 	var js: String = FileSystemUtils.read_text_from("res://native/js/web_url_params.js")
 	if js.is_empty():
-		return
+		push_warning("Web entry parameters could not be loaded.")
+		return false
 	JavaScriptBridge.eval(js)
 
 	var share_return: Variant = JavaScriptBridge.eval("window.__shareParam")
@@ -78,30 +80,29 @@ func _check_url_params() -> void:
 		# save_file_imported handler emits load_save_file, which loads the
 		# imported save. We skip the mission jump so the recipient sees the
 		# shared world state.
-		SaveFile.import_from_string(share_param)
-		return
+		var imported: bool = SaveFile.import_from_string(share_param)
+		if not imported:
+			push_warning("Shared save could not be imported; opening the local Lichtwald.")
+		return imported
 
 	var load_return: Variant = JavaScriptBridge.eval("window.__loadParam")
 	var load_param: String = str(load_return) if load_return != null else ""
 	if load_param == "last":
-		# "Weiter spielen": resume the most recently played save (if any).
-		# Delayed so it wins over the auto "new save file -> main_scene" jump.
-		get_tree().create_timer(0.5).timeout.connect(_resume_last_save)
-		return
+		_resume_last_save()
+		return true
 
 	var mission_return: Variant = JavaScriptBridge.eval("window.__missionParam")
 	var mission_param: String = str(mission_return) if mission_return != null else ""
 	if mission_param == "mission-01":
-		# Resume the last played save (or the auto-created new one) so the
-		# mission screen sees persisted mission state.
+		# Keep old public links compatible without a separate mission economy.
 		var save_file_name: String = _current_save_file_name
 		if save_file_name.is_empty():
 			save_file_name = save_file_tracker.get_last_played_save_file_name()
 		if save_file_name.is_empty():
 			save_file_name = SaveFileTracker.DEFAULT_SAVE_FILE_NAME
-		get_tree().create_timer(0.5).timeout.connect(
-			func(): _change_scene_to_mission_scene(save_file_name)
-		)
+		_change_scene_to_main_scene(save_file_name)
+		return true
+	return false
 
 
 func _resume_last_save() -> void:

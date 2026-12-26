@@ -1,7 +1,7 @@
 # Image provenance (B19)
 
-Every image shipped in this repo is either a **generated placeholder** (no
-third-party rights) or a **self-generated** asset. No original art from the
+Images include **generated placeholders**, authored vector UI icons and an
+explicitly identified **user-supplied reference backdrop**. No original art from the
 upstream [GodotProjectZero](https://github.com/TinyTakinTeller/GodotProjectZero)
 is included — see [`game/docs/asset-strip.md`](../game/docs/asset-strip.md) for
 the full strip log.
@@ -21,6 +21,18 @@ no artistic content and no third-party rights.
 | Site placeholders | `static/images/placeholders/IMG-001..033.svg` | hand-written SVG (palette gradients) | 2026-10 (Phase 3) |
 
 ## Replacement plan (AI image batches)
+
+### Local evolution preview — 2026-12-26
+
+| Asset | Source | Status |
+|---|---|---|
+| `game/assets/image/lichtwald/forest-clearing.jpg` | User-supplied `docs/background.jpg`, copied unchanged | Temporary location reference, not an approved final playground scene; confirm usage rights before public release |
+| `game/assets/image/lichtwald/{light-drop,courage-star,friendship,wood,stone}.svg` | Authored semantic vector icons | Readable provisional UI art; corresponding catalog slots remain marked placeholder |
+| `docs/lichtwald-evolution/*.png` | Local Web-export browser screenshots | Evidence of game evolution; not in-game story art |
+
+The pending character-render workflow is separate from scene integration.
+Turnaround sheets are not automatically used as story illustrations. Scene
+slots without reviewed art remain explicitly marked as in progress.
 
 ### Game surface
 

@@ -14,7 +14,7 @@
 
 <Header />
 
-<main class="min-h-screen bg-surface py-16">
+<main id="main-content" tabindex="-1" class="min-h-screen bg-surface py-16">
 	<div class="mx-auto max-w-2xl px-6">
 		<h1 class="text-4xl font-extrabold text-text">Datenschutzerklärung</h1>
 		<div class="prose-lichtwald mt-8">

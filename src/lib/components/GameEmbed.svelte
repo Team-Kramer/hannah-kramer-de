@@ -4,17 +4,20 @@
 	let { mission = '' }: { mission?: string } = $props();
 
 	// The Godot web export lives at /spiel/engine/ (staged by CI from game/.export/web).
-	const src = $derived(
-		mission
-			? `/spiel/engine/index.html?mission=${encodeURIComponent(mission)}`
-			: '/spiel/engine/index.html'
-	);
+	let src = $state('');
 
 	let loaded = $state(false);
 	let failed = $state(false);
 	let seconds = $state(0);
 
 	onMount(() => {
+		const params = new URLSearchParams();
+		if (mission) params.set('mission', mission);
+		// All public entries resume the shared world; the picker creates a
+		// fresh save when none exists. Shared snapshots take precedence there.
+		params.set('load', 'last');
+		const share = window.location.hash.startsWith('#z=') ? window.location.hash : '';
+		src = `/spiel/engine/index.html?${params}${share}`;
 		// Godot first load is ~10MB (wasm+pck, brotli). Show a friendly countdown.
 		const timer = setInterval(() => (seconds += 1), 1000);
 		return () => clearInterval(timer);
@@ -45,7 +48,7 @@
 		</div>
 	{/if}
 
-	<iframe
+	{#if src}<iframe
 		src={src}
 		title="Hannahs Lichtwald — Spiel"
 		class="h-full w-full border-0"
@@ -53,5 +56,5 @@
 		allowfullscreen
 		onload={() => (loaded = true)}
 		onerror={() => (failed = true)}
-	></iframe>
+	></iframe>{/if}
 </div>

@@ -14,7 +14,7 @@
 
 <Header />
 
-<main class="min-h-screen bg-surface py-16">
+<main id="main-content" tabindex="-1" class="min-h-screen bg-surface py-16">
 	<div class="mx-auto max-w-3xl px-6">
 		<p class="text-sm font-bold uppercase tracking-widest text-accent">Über das Projekt</p>
 		<h1 class="mt-3 text-5xl font-extrabold text-text">Ein Lichtwald, in dem jede Stimme zählt.</h1>

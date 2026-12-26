@@ -97,7 +97,7 @@
 
 <Header />
 
-<main>
+<main id="main-content" tabindex="-1">
 	<!-- 1. HERO -->
 	<section class="relative overflow-hidden bg-bg py-20 md:py-28">
 		<!-- soft glowing light-blobs (Ania #3 metaball, reduced-motion safe) +
@@ -111,7 +111,10 @@
 					<span class="gradient-gold">{t.hero.headline}</span>
 				</h1>
 				<p class="mt-4 text-xl text-on-night/80">{t.hero.subline}</p>
-				<p class="typewriter mt-6 text-lg font-bold text-accent" data-text={t.hero.tagline} aria-label={t.hero.tagline}></p>
+				<p class="mt-6 text-lg font-bold text-accent">
+					<span class="typewriter" data-text={t.hero.tagline} aria-hidden="true"></span>
+					<span class="sr-only">{t.hero.tagline}</span>
+				</p>
 				<div class="mt-10 flex flex-wrap gap-4">
 					<!-- Ania #6 glow button + #14 pulse ring (single primary CTA per page) -->
 					<a
@@ -129,7 +132,7 @@
 				</div>
 				{#if engineState.hasSave}
 					<!-- Continue banner: resumes the most recently played engine save. -->
-					<div class="mt-8 flex flex-wrap items-center gap-4 rounded-panel border border-accent/40 bg-on-night/10 p-4">
+					<div class="glass-panel glass-panel--night mt-8 flex flex-wrap items-center gap-4 p-4">
 						<div class="min-w-0 flex-1">
 							<p class="text-sm font-bold text-accent">{t.continue.label}</p>
 							<p class="truncate text-sm text-on-night/80">
@@ -237,7 +240,7 @@
 					<Reveal>
 						<a
 							href="/blog/{post.slug}/"
-							class="block h-full rounded-panel border border-border bg-surface p-6 shadow-soft transition-shadow duration-200 hover:shadow-md"
+							class="glass-panel glass-interactive block h-full p-6"
 						>
 							<p class="text-sm font-semibold text-text-secondary">
 								{new Date(post.date).toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' })}
@@ -285,7 +288,7 @@
 							<p class="mt-4 text-lg leading-relaxed text-text-secondary">{feature.pitch}</p>
 							<a
 								href={feature.link}
-								class="mt-6 inline-flex min-h-14 items-center gap-2 text-lg font-bold text-accent-hover hover:underline"
+								class="mt-6 inline-flex min-h-14 items-center gap-2 text-lg font-bold text-accent-ink hover:underline"
 							>
 								{feature.linkLabel} →
 							</a>
@@ -310,7 +313,7 @@
 						<Reveal class="h-full {locked ? '' : 'rotating-glow'}">
 							<a
 								href={locked ? '/missionen' : '/spiel/' + mission.id}
-								class="group block h-full overflow-hidden rounded-panel bg-on-night/5 transition-shadow duration-200 hover:shadow-md"
+								class="glass-panel glass-panel--night glass-interactive group block h-full overflow-hidden"
 								aria-label={locked ? mission.title + ' — ' + t.missions.locked : t.missions.play01 + ': ' + mission.title}
 							>
 						<!-- TODO-IMG: {mission.imageId} | mission-{String(mission.number).padStart(2, '0')}.webp | 4:3 800×600 | batch E
@@ -377,7 +380,7 @@
 			</a>
 		</div>
 		<div class="mx-auto mt-16 max-w-4xl px-6">
-			<div class="glass rounded-panel p-8 text-center">
+			<div class="glass-panel glass-panel--night p-8 text-center">
 				<h3 class="text-2xl font-extrabold text-on-night">{t.cta.saasTitle}</h3>
 				<p class="mt-3 text-on-night/80">{t.cta.saasText}</p>
 				<a

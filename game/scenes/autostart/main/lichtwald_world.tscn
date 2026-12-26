@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/autostart/main/lichtwald_world.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://scenes/manager/resource_manager/resource_manager.tscn" id="2_resources"]
+[ext_resource type="PackedScene" path="res://global/engine/rule_bridge.tscn" id="3_bridge"]
+[ext_resource type="PackedScene" path="res://scenes/ui/story_surface/story_surface.tscn" id="4_story"]
+
+[node name="LichtwaldWorld" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_world")
+
+[node name="ResourceManager" parent="." instance=ExtResource("2_resources")]
+
+[node name="RuleBridge" parent="." instance=ExtResource("3_bridge")]
+
+[node name="StorySurface" parent="." instance=ExtResource("4_story")]

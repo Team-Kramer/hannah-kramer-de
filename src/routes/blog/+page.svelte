@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
+	import Header from '$lib/components/Header.svelte';
+	import Footer from '$lib/components/Footer.svelte';
 
-	let { posts }: PageData = $props();
+	let { data }: PageProps = $props();
+	const posts = $derived(data.posts);
 
 	function formatDate(iso: string): string {
 		return new Date(iso).toLocaleDateString('de-DE', {
@@ -17,7 +20,9 @@
 	<meta name="description" content="Beiträge über den Bau von Hannahs Lichtwald — ein Spiel über mutige Entscheidungen." />
 </svelte:head>
 
-<main class="min-h-screen bg-surface py-16">
+<Header />
+
+<main id="main-content" tabindex="-1" class="min-h-screen bg-surface py-16">
 	<div class="mx-auto max-w-3xl px-6">
 		<h1 class="text-4xl font-extrabold text-text">Blog</h1>
 		<p class="mt-3 text-lg text-text-secondary">
@@ -28,7 +33,7 @@
 			{#each posts as post (post.slug)}
 				<a
 					href="/blog/{post.slug}/"
-					class="block rounded-panel border border-border bg-surface-elevated p-6 shadow-soft transition-shadow duration-200 hover:shadow-md"
+					class="glass-panel glass-interactive block p-6"
 				>
 					<p class="text-sm font-semibold text-text-secondary">
 						{formatDate(post.date)} · {post.readingTime}
@@ -40,3 +45,5 @@
 		</div>
 	</div>
 </main>
+
+<Footer />

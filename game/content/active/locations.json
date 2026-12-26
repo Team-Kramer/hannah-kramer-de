@@ -6,8 +6,8 @@
       "nameKey": "location.spielplatz.name",
       "backgroundAssetId": "bg_spielplatz",
       "availableWhen": { "all": [] },
-      "producerIds": [],
-      "recipeIds": [],
+      "producerIds": ["gather_holz", "gather_stein"],
+      "recipeIds": ["make_lichttropfen"],
       "encounterIds": ["encounter_schatten_der_eile"]
     }
   ]

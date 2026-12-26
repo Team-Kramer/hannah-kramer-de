@@ -50,6 +50,7 @@ func _run_tests() -> void:
 	var bridge_script: GDScript = load("res://global/engine/rule_bridge.gd")
 	bridge = bridge_script.new()
 	root.add_child(bridge)
+	_check(bridge.get("_loaded") == true, "Bridge automatically discovers the active package")
 	bridge.load_package(FIXTURE_DIR)
 	_check(bridge.get("_loaded") == true, "Bridge loads the test fixture package")
 	if not bridge.get("_loaded"):

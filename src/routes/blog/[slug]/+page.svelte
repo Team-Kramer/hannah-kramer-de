@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import Header from '$lib/components/Header.svelte';
+	import Footer from '$lib/components/Footer.svelte';
 
 	let { data }: PageProps = $props();
 	const post = $derived(data.post);
@@ -22,7 +24,9 @@
 	<meta property="og:image" content="/images/placeholders/IMG-033.svg" />
 </svelte:head>
 
-<article class="min-h-screen bg-surface py-16">
+<Header />
+
+<article id="main-content" tabindex="-1" class="min-h-screen bg-surface py-16">
 	<div class="mx-auto max-w-2xl px-6">
 		<a href="/blog/" class="inline-flex min-h-14 items-center gap-2 rounded-pill px-4 text-lg font-bold text-text-secondary hover:text-text">
 			← Alle Beiträge
@@ -49,3 +53,5 @@
 		</footer>
 	</div>
 </article>
+
+<Footer />
