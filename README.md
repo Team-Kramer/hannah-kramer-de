@@ -42,6 +42,88 @@ at `build/spiel/engine/` → deploy to GitHub Pages.
 
 Pages source must be **GitHub Actions** (build type: workflow).
 
+## Reset/replay harness
+
+Requirements: Godot 4.4 with Web export templates, Node.js/pnpm, and Chromium.
+
+```bash
+pnpm install
+pnpm exec playwright install chromium
+pnpm game:harness
+```
+
+The default suite combines **496 exhaustive story-state paths** (all 16 NPC
+listen/distract combinations and every reachable ordered build/outcome trace)
+with **14 real UI cases**: all 11 distinct build/no-build sets, repeated retry,
+resource depletion/recovery, and a 390px mobile outcome. The UI cases use
+pairwise NPC patterns, actual mouse input and the production resource/story
+handlers. They also test reload for each outcome family.
+
+The final cached default run measured about **63 seconds**; the full UI suite
+measured about **133 seconds**. A cold run also builds both exports. The default
+budget is 120 seconds; full mode uses a 180-second budget in the example below.
+The pure production story matrix takes about one second.
+
+```bash
+# Every ordered build/outcome trace through the actual UI (34 cases total).
+pnpm game:harness -- --full --budget-seconds 180
+
+# Replay one case from a previous run's matrix.json.
+pnpm game:harness -- --case npc-0000__build_barrierefrei__add_rutsche__good
+
+# Compare reports and link matching before/after screenshots.
+pnpm game:harness -- --compare 2026-12-26T20-27-40-600Z
+
+# Force fresh exports after an external toolchain/template change.
+pnpm game:harness -- --rebuild
+```
+
+### Isolation, evidence and cleanup
+
+Every invocation creates an exclusive UTC timestamp directory under
+`test-results/lichtwald-harness/` (gitignored). It contains:
+
+- `report.json`: status, profile/budget, commit/dirty state, duration, build-cache fingerprint,
+  exhaustive coverage, UI results, action traces and failures;
+- `matrix.json`: the 496 individual native cases, outcomes and coverage gaps;
+- per-case PNG screenshots plus JSON snapshots of real controls/state;
+- `failure.png`/`failure.json` for a failed UI case and build/matrix logs.
+
+Each UI case resets the reserved **lichtwald-playtest** slot through the normal
+new-save/scene flow in a fresh browser context on an ephemeral **loopback-only**
+server. No player browser profile, production save, running app port or shared
+VS Code browser is reset. Replays reuse the same WebGL context; reload checks
+wait for the real IndexedDB save instead of relying on fixed sleeps.
+
+The dedicated **Lichtwald Harness** export alone enables
+`window.__lichtwaldHarness` (read-only inspection, focus and reserved-slot
+reset). Normal exports cannot enable it from URL parameters; the runner
+verifies that production has no harness hooks. Game choices still go through
+actual UI controls, not injected story state.
+
+```bash
+pnpm game:harness:clean -- --latest
+pnpm game:harness:clean -- --run 2026-12-26T20-27-40-600Z
+pnpm game:harness:clean -- --all
+pnpm test:harness
+```
+
+Cleanup validates timestamp names and ownership markers, rejects symlinks and
+active/unfinished runs, and removes only selected run subdirectories. It never
+removes the evidence root or unrelated files. Keep a passed baseline until
+comparison/review is complete. Comparisons flag differing test profiles and
+cold/warm build-cache states rather than claiming misleading speed gains.
+
+For an AI improvement loop: run the default suite, inspect the failing
+snapshot/action trace and screenshot, make a surgical change, replay that
+specific case, then run default/full coverage and compare with the last passed
+baseline. Review screenshot differences before accepting a visual change.
+Failures exit nonzero; screenshots alone are not proof of correctness.
+
+The harness exposed and fixed three real replay defects: fresh saves inherited
+mutable defaults, repeated weak-loop inputs reused old choice event IDs, and
+terminal story/dialogue nodes did not put the UI into a completed state.
+
 ## Plans
 
 - [PLAN_STATIC_HOMEPAGE.md](./PLAN_STATIC_HOMEPAGE.md) — restart from Phase 1 and verify the site/CI baseline.

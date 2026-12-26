@@ -64,6 +64,8 @@ static func advance_story(story: Dictionary, state: Dictionary, conversations: A
 	if pending_kind == "continue":
 		var transitions: Array = _as_array(node.get("transitions"))
 		if transitions.size() != 1:
+			if transitions.is_empty():
+				runtime["pendingInput"] = { "kind": "complete" }
 			return { "ok": true, "status": "branch_required" if transitions.size() > 0 else "complete" }
 		var enter: Dictionary = enter_story_node(story, str(transitions[0].get("to")), state, conversations, catalog, pkg)
 		if not enter["ok"]:
@@ -72,6 +74,9 @@ static func advance_story(story: Dictionary, state: Dictionary, conversations: A
 		return { "ok": true, "status": "complete" if next_kind is Dictionary and str(next_kind.get("kind")) == "complete" else "advanced" }
 	if pending_kind == "continueConversation":
 		var transitions: Array = _as_array(node.get("transitions"))
+		if transitions.is_empty():
+			runtime["pendingInput"] = { "kind": "complete" }
+			return { "ok": true, "status": "complete" }
 		if transitions.size() != 1:
 			return { "ok": false, "error": "conversation story node needs one continuation: %s" % node.get("id") }
 		var enter: Dictionary = enter_story_node(story, str(transitions[0].get("to")), state, conversations, catalog, pkg)

@@ -123,6 +123,7 @@ func _test_full_good_path(story_run: GDScript) -> void:
 	_check(_runtime(state).get("currentNodeId") == "licht_rat", "Reaches the licht_rat beat")
 	advance = story_run.call("advance_story", story, state, conversations, catalog, pkg)
 	_check(advance.get("status") == "complete", "Terminal beat completes the run")
+	_check(_pending_kind(state) == "complete", "Terminal beat leaves the UI in a completed state")
 
 
 func _test_weak_loop(story_run: GDScript) -> void:

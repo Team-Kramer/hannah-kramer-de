@@ -11,11 +11,15 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"test": "vitest run --config vitest.config.ts",
+		"game:harness": "node scripts/game-harness.mjs",
+		"game:harness:clean": "node scripts/game-harness.mjs clean",
+		"test:harness": "node --test tests/game-harness.test.mjs",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"sync-tokens": "node scripts/sync-tokens.mjs"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.66.1",
 		"@sveltejs/adapter-static": "^3.0.0",
 		"@sveltejs/kit": "^2.20.0",
 		"@sveltejs/vite-plugin-svelte": "^5.0.0",

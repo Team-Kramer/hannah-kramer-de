@@ -73,6 +73,10 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	save_file.delete(TEST_SAVE)
+	save_file.initialize(TEST_SAVE, TEST_SAVE)
+	_check(save_file.resources.is_empty(), "A fresh game does not inherit resource changes")
+	_check(save_file.story_state == null, "A fresh game does not inherit story progress")
+	save_file.delete(TEST_SAVE)
 	if failures == 0:
 		print("Lichtwald world tests passed.")
 	else:

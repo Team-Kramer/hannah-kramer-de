@@ -33,6 +33,9 @@ func _ready() -> void:
 	get_tree().root.size_changed.connect(_resize_columns)
 	_refresh()
 	_resize_columns()
+	if OS.has_feature("web") and OS.has_feature("lichtwald_harness"):
+		var harness: GDScript = load("res://global/engine/playtest_bridge.gd")
+		add_child(harness.new())
 
 
 func _make_theme() -> Theme:

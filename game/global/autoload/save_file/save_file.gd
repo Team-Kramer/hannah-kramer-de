@@ -445,7 +445,7 @@ func initialize(save_file_name: String, metadata_name: String) -> void:
 		if save_data != null and !save_data.is_empty():
 			_import_save_data(save_data)
 	elif StringUtils.is_not_empty(metadata_name):
-		var save_data: Dictionary = default_save_data.duplicate()
+		var save_data: Dictionary = default_save_data.duplicate(true)
 		_import_save_data(save_data)
 		metadata["save_file_name"] = metadata_name
 

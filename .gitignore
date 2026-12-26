@@ -20,6 +20,8 @@ build/
 game/.godot/
 game/.export/
 static/spiel/engine/
+/test-results/
+/playwright-report/
 
 # misc
 *.log

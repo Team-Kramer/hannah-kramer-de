@@ -174,18 +174,24 @@ func _build_buttons(node: Dictionary, kind: String, pending: Dictionary) -> void
 		child.queue_free()
 	match kind:
 		"continue":
-			_add_button(_t("story.continue"), Callable(self, "_on_continue"))
+			_add_button(
+				_t("story.continue"), Callable(self, "_on_continue"), true, "story-continue"
+			)
 		"complete":
-			_add_button(_t("story.continue"), Callable(self, "close"))
+			_add_button(_t("story.continue"), Callable(self, "close"), true, "story-complete")
 		"continueConversation":
-			_add_button(_t("story.continue"), Callable(self, "_on_continue"))
+			_add_button(
+				_t("story.continue"), Callable(self, "_on_continue"), true, "story-continue"
+			)
 		"storyChoice":
 			for choice in _as_array(node.get("choices")):
 				var label: String = _t(str(choice.get("labelKey", "")))
 				var available: bool = _choice_available(choice)
 				var cid: String = str(choice.get("id"))
-				var eid: String = "story_%s_%s" % [_story_id, cid]
-				_add_button(label, _make_choice(cid, eid), available)
+				var eid: String = (
+					"story_%s_%s_%d_%s" % [_story_id, str(node["id"]), _visit_count(), cid]
+				)
+				_add_button(label, _make_choice(cid, eid), available, "story-choice-" + cid)
 		"conversationChoice":
 			var conversation: Dictionary = _conversation(str(pending.get("conversationId", "")))
 			var dialogue_node: Dictionary = _dialogue_node(
@@ -195,8 +201,18 @@ func _build_buttons(node: Dictionary, kind: String, pending: Dictionary) -> void
 				var label: String = _t(str(choice.get("labelKey", "")))
 				var available: bool = _choice_available(choice)
 				var cid: String = str(choice.get("id"))
-				var eid: String = "conv_%s_%s" % [str(pending.get("conversationId", "")), cid]
-				_add_button(label, _make_conv_choice(cid, eid), available)
+				var eid: String = (
+					"conv_%s_%s_%d_%s"
+					% [
+						str(pending.get("conversationId", "")),
+						str(pending.get("nodeId", "")),
+						_visit_count(),
+						cid
+					]
+				)
+				_add_button(
+					label, _make_conv_choice(cid, eid), available, "conversation-choice-" + cid
+				)
 		"blocked":
 			_add_button(_t("story.conversation_hint"), Callable(self, "close"), false)
 		_:
@@ -241,6 +257,10 @@ func _handle_result(result: Dictionary) -> void:
 func _current_node_id() -> String:
 	var runtime: Dictionary = _bridge.get_state().get("story", {}).get("runtime", {})
 	return str(runtime.get("currentNodeId", ""))
+
+
+func _visit_count() -> int:
+	return _bridge.get_state().get("story", {}).get("runtime", {}).get("visits", []).size()
 
 
 func _current_conversation_id() -> String:
@@ -303,8 +323,12 @@ func _t(key: String) -> String:
 	return _bridge.text(key)
 
 
-func _add_button(text: String, pressed: Callable, available: bool = true) -> void:
+func _add_button(
+	text: String, pressed: Callable, available: bool = true, button_id: String = ""
+) -> void:
 	var button := Button.new()
+	if button_id != "":
+		button.name = button_id
 	button.text = text
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.disabled = not available
